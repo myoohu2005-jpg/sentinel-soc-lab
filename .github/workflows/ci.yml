@@ -24,7 +24,7 @@ jobs:
         run: pytest -q
       - name: Build ATT&CK Navigator layer
         run: python tools/navigator_layer.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: attack-navigator-layer
           path: results/attack_navigator_layer.json
