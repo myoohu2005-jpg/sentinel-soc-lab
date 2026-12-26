@@ -1,0 +1,40 @@
+id: SOC-007
+name: Burst of host discovery commands
+description: >
+  Four or more different discovery tools (whoami, systeminfo, ipconfig, net,
+  tasklist and similar) ran from the same parent within 10 minutes. One of these
+  is normal; a burst is typical hands-on-keyboard recon after a compromise.
+severity: Low
+status: experimental
+tactics: [Discovery]
+techniques: [T1082, T1033, T1016, T1087.001, T1057]
+data_sources: [Sysmon EID 1 (process creation)]
+query_frequency: PT30M
+query_period: PT30M
+query: |
+  let tools = dynamic(["whoami.exe", "systeminfo.exe", "ipconfig.exe", "net.exe", "net1.exe", "nltest.exe", "hostname.exe", "quser.exe", "tasklist.exe", "netstat.exe", "arp.exe", "route.exe"]);
+  SysmonEvent
+  | where EventID == 1
+  | extend ProcName = tolower(extract(@"([^\\]+)$", 1, Image))
+  | where ProcName in (tools)
+  | summarize StartTime = min(TimeGenerated), EndTime = max(TimeGenerated),
+      DistinctTools = dcount(ProcName), Tools = make_set(ProcName), Commands = make_set(CommandLine, 20)
+      by Computer, User, ParentImage, bin(TimeGenerated, 10m)
+  | where DistinctTools >= 4
+  | extend ToolList = strcat_array(Tools, ", ")
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+custom_details:
+  DistinctTools: DistinctTools
+  ToolList: ToolList
+  ParentImage: ParentImage
+false_positives:
+  - IT staff troubleshooting a machine; inventory scripts
+test:
+  simulation: simulations/T1082.ps1
+  expected: One alert with 6 or more distinct tools
+references:
+  - https://attack.mitre.org/techniques/T1082/

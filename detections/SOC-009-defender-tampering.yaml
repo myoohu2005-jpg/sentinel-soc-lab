@@ -1,0 +1,41 @@
+id: SOC-009
+name: Microsoft Defender protection turned off or excluded
+description: >
+  A command turned off a Defender protection, added an exclusion, or stopped the
+  Defender service, or the registry was changed to do the same.
+severity: High
+status: experimental
+tactics: [DefenseEvasion]
+techniques: [T1562.001]
+data_sources: [Sysmon EID 1 (process creation), Sysmon EID 13 (registry value set)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  let settings = dynamic(["DisableRealtimeMonitoring", "DisableBehaviorMonitoring", "DisableIOAVProtection", "DisableScriptScanning", "ExclusionPath", "ExclusionProcess", "ExclusionExtension"]);
+  let byCommand = SysmonEvent
+  | where EventID == 1
+  | where (CommandLine has_any ("Set-MpPreference", "Add-MpPreference") and CommandLine has_any (settings))
+      or (Image endswith @"\sc.exe" and CommandLine contains "WinDefend" and CommandLine has_any ("stop", "config", "delete"))
+  | project TimeGenerated, Computer, User, Detail = CommandLine;
+  let byRegistry = SysmonEvent
+  | where EventID == 13
+  | where TargetObject contains @"\Windows Defender\"
+  | where TargetObject has_any ("DisableAntiSpyware", "DisableRealtimeMonitoring", "DisableBehaviorMonitoring")
+  | where Details contains "0x00000001"
+  | project TimeGenerated, Computer, User, Detail = strcat(TargetObject, " = ", Details);
+  union byCommand, byRegistry
+  | where not(Detail contains "DisableRealtimeMonitoring $false")
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+custom_details:
+  Detail: Detail
+false_positives:
+  - IT adding approved exclusions for a business app; check against change records
+test:
+  simulation: simulations/T1562.001.ps1
+  expected: Two alerts (disable and exclusion)
+references:
+  - https://attack.mitre.org/techniques/T1562/001/

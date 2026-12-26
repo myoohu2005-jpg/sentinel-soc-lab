@@ -1,0 +1,40 @@
+{
+  "_note": "SYNTHETIC sample for the offline demo. Not real lab output. 203.0.113.0/24 is a documentation range.",
+  "id": "sample-003",
+  "number": 3,
+  "title": "[SOC-012] Many failed logons from one source",
+  "severity": "Medium",
+  "status": "New",
+  "created_utc": "2026-12-20T07:40:00Z",
+  "description": "Ten or more failed logons from the same source within 10 minutes.",
+  "tactics": [
+    "CredentialAccess"
+  ],
+  "techniques": [
+    "T1110"
+  ],
+  "alerts": [
+    {
+      "name": "[SOC-012] Many failed logons from one source",
+      "time": "2026-12-20T07:39:30Z",
+      "description": "",
+      "custom_details": {
+        "FailedAttempts": 37,
+        "AccountList": "administrator, admin, labadmin, test",
+        "LogonType": 3
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "Host",
+      "name": "soclab-win01",
+      "hostName": "soclab-win01"
+    },
+    {
+      "kind": "Ip",
+      "name": "203.0.113.77",
+      "address": "203.0.113.77"
+    }
+  ]
+}

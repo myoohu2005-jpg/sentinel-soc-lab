@@ -1,0 +1,41 @@
+id: SOC-004
+name: LSASS memory dump or suspicious LSASS access
+description: >
+  Either a known dumping command line (comsvcs.dll MiniDump, procdump on lsass)
+  or a process opening lsass.exe with access rights used by credential dumpers.
+severity: High
+status: experimental
+tactics: [CredentialAccess]
+techniques: [T1003.001]
+data_sources: [Sysmon EID 1 (process creation), Sysmon EID 10 (process access)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  let byCommand = SysmonEvent
+  | where EventID == 1
+  | where (CommandLine has "comsvcs" and CommandLine has "minidump")
+      or (CommandLine has_any ("procdump", "procdump64") and CommandLine has "lsass")
+  | project TimeGenerated, Computer, User, Actor = Image, CommandLine, GrantedAccess = "";
+  let byAccess = SysmonEvent
+  | where EventID == 10
+  | where TargetImage endswith @"\lsass.exe"
+  | where GrantedAccess in~ ("0x1010", "0x1410", "0x1438", "0x143a", "0x1fffff")
+  | where not(SourceImage has_any (@"\MsMpEng.exe", @"\MsSense.exe", @"\svchost.exe", @"\wininit.exe", @"\csrss.exe", @"\WmiPrvSE.exe", @"\taskmgr.exe"))
+  | project TimeGenerated, Computer, User, Actor = SourceImage, CommandLine = "", GrantedAccess;
+  union byCommand, byAccess
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+custom_details:
+  Actor: Actor
+  CommandLine: CommandLine
+  GrantedAccess: GrantedAccess
+false_positives:
+  - Security and backup agents that read LSASS; add them to the exclusion list after checking
+test:
+  simulation: simulations/T1003.001.ps1
+  expected: An alert from the command-line branch, and often one from the access branch
+references:
+  - https://attack.mitre.org/techniques/T1003/001/

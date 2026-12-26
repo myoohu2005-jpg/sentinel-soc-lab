@@ -1,0 +1,39 @@
+id: SOC-010
+name: File downloaded with a built-in Windows tool
+description: >
+  certutil, bitsadmin or PowerShell download methods fetched content from a
+  URL. Attackers use these signed tools to pull in their own tools.
+severity: Medium
+status: experimental
+tactics: [CommandAndControl]
+techniques: [T1105]
+data_sources: [Sysmon EID 1 (process creation)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  SysmonEvent
+  | where EventID == 1
+  | where (Image endswith @"\certutil.exe" and CommandLine has_any ("urlcache", "verifyctl"))
+      or (Image endswith @"\bitsadmin.exe" and CommandLine has "transfer")
+      or ((Image endswith @"\powershell.exe" or Image endswith @"\pwsh.exe")
+          and CommandLine has_any ("DownloadFile", "DownloadString", "Invoke-WebRequest", "Start-BitsTransfer")
+          and CommandLine has "http")
+  | extend Url = extract(@"(https?://[^\s""']+)", 1, CommandLine)
+  | project TimeGenerated, Computer, User, Image, CommandLine, Url
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+  - entity: Url
+    fields: {Url: Url}
+custom_details:
+  Url: Url
+  Tool: Image
+false_positives:
+  - Admin scripts that download installers with Invoke-WebRequest
+test:
+  simulation: simulations/T1105.ps1
+  expected: One alert with the GitHub URL
+references:
+  - https://attack.mitre.org/techniques/T1105/

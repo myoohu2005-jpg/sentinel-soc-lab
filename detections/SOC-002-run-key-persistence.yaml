@@ -1,0 +1,34 @@
+id: SOC-002
+name: Registry Run key value set
+description: >
+  A value was written under a CurrentVersion\Run or RunOnce key, which makes a
+  program start every time the user logs on.
+severity: Medium
+status: experimental
+tactics: [Persistence, PrivilegeEscalation]
+techniques: [T1547.001]
+data_sources: [Sysmon EID 13 (registry value set)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  SysmonEvent
+  | where EventID == 13
+  | where TargetObject matches regex @"(?i)\\CurrentVersion\\Run(Once)?\\"
+  | where not(Image startswith @"C:\Program Files")
+  | project TimeGenerated, Computer, User, Image, TargetObject, Details
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+custom_details:
+  RegistryKey: TargetObject
+  Value: Details
+  WrittenBy: Image
+false_positives:
+  - Legitimate apps that add themselves to startup (chat clients, cloud sync tools)
+test:
+  simulation: simulations/T1547.001.ps1
+  expected: One alert for the SOCLabT1547 value
+references:
+  - https://attack.mitre.org/techniques/T1547/001/

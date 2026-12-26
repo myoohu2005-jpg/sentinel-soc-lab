@@ -1,0 +1,53 @@
+{
+  "_note": "SYNTHETIC sample for the offline demo. Not real lab output.",
+  "id": "sample-002",
+  "number": 2,
+  "title": "[SOC-011] Shadow copies deleted or boot recovery turned off",
+  "severity": "High",
+  "status": "New",
+  "created_utc": "2026-12-20T05:02:00Z",
+  "description": "Shadow copy deletion or boot recovery changes, typical right before ransomware encryption.",
+  "tactics": [
+    "Impact"
+  ],
+  "techniques": [
+    "T1490"
+  ],
+  "alerts": [
+    {
+      "name": "[SOC-011] Shadow copies deleted or boot recovery turned off",
+      "time": "2026-12-20T05:01:10Z",
+      "description": "",
+      "custom_details": {
+        "CommandLine": "vssadmin.exe delete shadows /all /quiet",
+        "ParentImage": "C:\\Users\\Public\\svc_update.exe"
+      }
+    },
+    {
+      "name": "[SOC-011] Shadow copies deleted or boot recovery turned off",
+      "time": "2026-12-20T05:01:14Z",
+      "description": "",
+      "custom_details": {
+        "CommandLine": "bcdedit.exe /set {default} recoveryenabled no",
+        "ParentImage": "C:\\Users\\Public\\svc_update.exe"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "Host",
+      "name": "soclab-win01",
+      "hostName": "soclab-win01"
+    },
+    {
+      "kind": "Account",
+      "name": "SYSTEM",
+      "accountName": "SYSTEM"
+    },
+    {
+      "kind": "Process",
+      "name": "vssadmin.exe",
+      "commandLine": "vssadmin.exe delete shadows /all /quiet"
+    }
+  ]
+}

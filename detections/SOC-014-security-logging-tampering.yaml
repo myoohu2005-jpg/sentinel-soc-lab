@@ -1,0 +1,53 @@
+id: SOC-014
+name: Attempt to delete security logging or detections in Azure
+description: >
+  Someone deleted, or tried to delete, a part of the security monitoring itself: an
+  analytics rule, a data connector, the workspace, the log export, a data collection
+  rule, a diagnostic setting, a delete lock or the log archive. Attackers with stolen
+  cloud credentials do this first so the SOC goes blind. Blocked attempts are included,
+  because a delete lock stopping one is still a sign of compromise.
+severity: High
+status: experimental
+tactics: [DefenseEvasion, Impact]
+techniques: [T1562.008, T1485]
+data_sources: [Azure Activity log (AzureActivity)]
+query_frequency: PT15M
+query_period: PT1H
+suppression: PT1H
+query: |
+  let tamperOps = dynamic([
+      "MICROSOFT.SECURITYINSIGHTS/ALERTRULES/DELETE",
+      "MICROSOFT.SECURITYINSIGHTS/DATACONNECTORS/DELETE",
+      "MICROSOFT.SECURITYINSIGHTS/ONBOARDINGSTATES/DELETE",
+      "MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/DELETE",
+      "MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/DATAEXPORTS/DELETE",
+      "MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/SAVEDSEARCHES/DELETE",
+      "MICROSOFT.INSIGHTS/DATACOLLECTIONRULES/DELETE",
+      "MICROSOFT.INSIGHTS/DATACOLLECTIONRULEASSOCIATIONS/DELETE",
+      "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+      "MICROSOFT.AUTHORIZATION/LOCKS/DELETE",
+      "MICROSOFT.STORAGE/STORAGEACCOUNTS/DELETE",
+      "MICROSOFT.COMPUTE/VIRTUALMACHINES/EXTENSIONS/DELETE"]);
+  AzureActivity
+  | where OperationNameValue in~ (tamperOps)
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Failure", "Failed")
+  | summarize FirstSeen = min(TimeGenerated), Operations = make_set(OperationNameValue, 20),
+      Statuses = make_set(ActivityStatusValue, 5), Resources = make_set(_ResourceId, 20)
+      by Caller, CallerIpAddress, ResourceGroup
+  | extend OperationList = strcat_array(Operations, ", "), StatusList = strcat_array(Statuses, ", ")
+entity_mappings:
+  - entity: Account
+    fields: {FullName: Caller}
+  - entity: IP
+    fields: {Address: CallerIpAddress}
+custom_details:
+  Operations: OperationList
+  Result: StatusList
+  ResourceGroup: ResourceGroup
+false_positives:
+  - Your own planned teardown (setting protect_data = false, then terraform destroy). It should fire then too.
+test:
+  simulation: simulations/cloud/T1562.008.ps1
+  expected: One alert per caller per hour, showing Failure when the delete lock blocks it
+references:
+  - https://attack.mitre.org/techniques/T1562/008/

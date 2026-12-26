@@ -1,0 +1,39 @@
+id: SOC-011
+name: Shadow copies deleted or boot recovery turned off
+description: >
+  Shadow copy deletion or boot recovery changes. Ransomware does this right
+  before encrypting so the victim cannot roll back. Treat as a possible
+  ransomware incident and start the Australian reporting clocks in the triage tool.
+severity: High
+status: experimental
+tactics: [Impact]
+techniques: [T1490]
+data_sources: [Sysmon EID 1 (process creation)]
+query_frequency: PT5M
+query_period: PT15M
+query: |
+  SysmonEvent
+  | where EventID == 1
+  | where (Image endswith @"\vssadmin.exe" and CommandLine has "delete" and CommandLine has "shadows")
+      or (Image endswith @"\wmic.exe" and CommandLine has "shadowcopy" and CommandLine has "delete")
+      or (Image endswith @"\bcdedit.exe" and CommandLine has_any ("recoveryenabled", "bootstatuspolicy") and not(CommandLine has "yes"))
+      or (Image endswith @"\wbadmin.exe" and CommandLine has "delete" and CommandLine has_any ("catalog", "systemstatebackup", "backup"))
+      or (CommandLine has "Win32_ShadowCopy" and CommandLine has_any ("Delete", "Remove-CimInstance", "Remove-WmiObject"))
+  | project TimeGenerated, Computer, User, Image, CommandLine, ParentImage
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+  - entity: Process
+    fields: {CommandLine: CommandLine}
+custom_details:
+  CommandLine: CommandLine
+  ParentImage: ParentImage
+false_positives:
+  - Backup software rotating its own snapshots; check the parent process
+test:
+  simulation: simulations/T1490.ps1
+  expected: Two alerts (vssadmin and bcdedit)
+references:
+  - https://attack.mitre.org/techniques/T1490/

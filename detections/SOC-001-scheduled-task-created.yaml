@@ -1,0 +1,37 @@
+id: SOC-001
+name: Scheduled task created from the command line
+description: >
+  schtasks.exe was used to create a task. Attackers use scheduled tasks to keep
+  access after a reboot or to run code as SYSTEM.
+severity: Medium
+status: experimental
+tactics: [Persistence, Execution, PrivilegeEscalation]
+techniques: [T1053.005]
+data_sources: [Sysmon EID 1 (process creation)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  SysmonEvent
+  | where EventID == 1
+  | where Image endswith @"\schtasks.exe"
+  | where CommandLine matches regex @"(?i)[/-]create"
+  | where not(ParentImage startswith @"C:\Program Files")
+  | project TimeGenerated, Computer, User, Image, CommandLine, ParentImage, ParentCommandLine
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+  - entity: Process
+    fields: {CommandLine: CommandLine}
+custom_details:
+  CommandLine: CommandLine
+  ParentImage: ParentImage
+false_positives:
+  - Software installers and updaters that register their own tasks
+  - Admin scripts that schedule maintenance jobs
+test:
+  simulation: simulations/T1053.005.ps1
+  expected: One alert per schtasks /create command
+references:
+  - https://attack.mitre.org/techniques/T1053/005/

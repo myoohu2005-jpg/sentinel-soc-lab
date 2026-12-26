@@ -1,0 +1,38 @@
+// SysmonEvent: turns raw Sysmon records in the Event table into named columns.
+// Deployed by Terraform as a workspace function, so detections can call `SysmonEvent`.
+// Every column is always present (empty string when a field does not apply),
+// so a rule never breaks because a column is missing in its time window.
+Event
+| where Source == "Microsoft-Windows-Sysmon"
+| extend _xml = parse_xml(EventData)
+| extend _data = coalesce(_xml.DataItem.EventData.Data, _xml.EventData.Data)
+| mv-apply _f = _data on (
+    summarize _bag = make_bag(bag_pack(tostring(_f['@Name']), tostring(_f['#text'])))
+  )
+| extend
+    UtcTime             = tostring(_bag.UtcTime),
+    ProcessGuid         = tostring(_bag.ProcessGuid),
+    ProcessId           = tostring(_bag.ProcessId),
+    Image               = tostring(_bag.Image),
+    OriginalFileName    = tostring(_bag.OriginalFileName),
+    CommandLine         = tostring(_bag.CommandLine),
+    CurrentDirectory    = tostring(_bag.CurrentDirectory),
+    User                = tostring(_bag.User),
+    Hashes              = tostring(_bag.Hashes),
+    ParentImage         = tostring(_bag.ParentImage),
+    ParentCommandLine   = tostring(_bag.ParentCommandLine),
+    ParentProcessId     = tostring(_bag.ParentProcessId),
+    TargetObject        = tostring(_bag.TargetObject),
+    Details             = tostring(_bag.Details),
+    RegistryEventType   = tostring(_bag.EventType),
+    TargetFilename      = tostring(_bag.TargetFilename),
+    SourceImage         = tostring(_bag.SourceImage),
+    TargetImage         = tostring(_bag.TargetImage),
+    GrantedAccess       = tostring(_bag.GrantedAccess),
+    CallTrace           = tostring(_bag.CallTrace),
+    SourceIp            = tostring(_bag.SourceIp),
+    DestinationIp       = tostring(_bag.DestinationIp),
+    DestinationPort     = tostring(_bag.DestinationPort),
+    DestinationHostname = tostring(_bag.DestinationHostname),
+    QueryName           = tostring(_bag.QueryName)
+| project-away _xml, _data, _bag

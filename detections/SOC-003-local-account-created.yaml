@@ -1,0 +1,31 @@
+id: SOC-003
+name: Local user account created
+description: >
+  Windows logged event 4720, a new user account. Attackers create accounts to
+  keep a way back in.
+severity: Medium
+status: experimental
+tactics: [Persistence]
+techniques: [T1136.001]
+data_sources: [Windows Security EID 4720]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  SecurityEvent
+  | where EventID == 4720
+  | project TimeGenerated, Computer, CreatedBy = SubjectAccount, NewAccount = TargetAccount
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: NewAccount}
+custom_details:
+  CreatedBy: CreatedBy
+  NewAccount: NewAccount
+false_positives:
+  - Planned account creation by IT staff; check against a change ticket
+test:
+  simulation: simulations/T1136.001.ps1
+  expected: One alert for soclab_t1136
+references:
+  - https://attack.mitre.org/techniques/T1136/001/

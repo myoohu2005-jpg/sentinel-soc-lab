@@ -1,0 +1,22 @@
+# Terraform
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/terraform.tfvars
+infra/.terraform.lock.hcl
+
+# Python
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Local secrets and caches
+.env
+.cache/
+
+# Never commit memory dumps from the LSASS test
+*.dmp
+
+# Generated bundles
+build/

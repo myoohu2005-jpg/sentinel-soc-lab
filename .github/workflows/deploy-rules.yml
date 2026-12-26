@@ -1,0 +1,42 @@
+name: Deploy detections to Sentinel
+
+# Runs when rules change on main. Uses OpenID Connect, so no client secret is stored.
+# Setup steps are in docs/SETUP.md (section "Deploy rules from GitHub Actions").
+on:
+  push:
+    branches: [main]
+    paths: ["detections/**", "tools/rules.py", "tools/deploy_rules.py"]
+  workflow_dispatch:
+
+concurrency:
+  group: sentinel-deploy
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    # Skipped until the repository variable SENTINEL_DEPLOY_ENABLED is set to true
+    if: vars.SENTINEL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: sentinel-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python tools/validate_rules.py
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy rules
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          SOCLAB_RESOURCE_GROUP: ${{ vars.SOCLAB_RESOURCE_GROUP }}
+          SOCLAB_WORKSPACE: ${{ vars.SOCLAB_WORKSPACE }}
+        run: python tools/deploy_rules.py

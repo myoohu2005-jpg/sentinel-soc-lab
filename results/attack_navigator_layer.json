@@ -1,0 +1,180 @@
+{
+  "name": "Sentinel SOC lab coverage",
+  "versions": {
+    "layer": "4.5",
+    "navigator": "5.1.0"
+  },
+  "domain": "enterprise-attack",
+  "description": "KQL detections in this repo. 0 = untested, 1 = tested but missed, 2 = detected.",
+  "techniques": [
+    {
+      "techniqueID": "T1003.001",
+      "score": 0,
+      "comment": "SOC-004 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1016",
+      "score": 0,
+      "comment": "SOC-007 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1027",
+      "score": 0,
+      "comment": "SOC-005 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1033",
+      "score": 0,
+      "comment": "SOC-007 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "score": 0,
+      "comment": "SOC-001 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1057",
+      "score": 0,
+      "comment": "SOC-007 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 0,
+      "comment": "SOC-005 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1070.001",
+      "score": 0,
+      "comment": "SOC-008 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1078",
+      "score": 0,
+      "comment": "SOC-013 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1082",
+      "score": 0,
+      "comment": "SOC-007 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1087.001",
+      "score": 0,
+      "comment": "SOC-007 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 0,
+      "comment": "SOC-010 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1110.001",
+      "score": 0,
+      "comment": "SOC-012 (untested); SOC-013 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1136.001",
+      "score": 0,
+      "comment": "SOC-003 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1218.005",
+      "score": 0,
+      "comment": "SOC-006 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1485",
+      "score": 0,
+      "comment": "SOC-014 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1490",
+      "score": 0,
+      "comment": "SOC-011 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1547.001",
+      "score": 0,
+      "comment": "SOC-002 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1562.001",
+      "score": 0,
+      "comment": "SOC-009 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1562.008",
+      "score": 0,
+      "comment": "SOC-014 (untested)",
+      "enabled": true,
+      "showSubtechniques": true
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#e6e6e6",
+      "#8c8c8c",
+      "#262626"
+    ],
+    "minValue": 0,
+    "maxValue": 2
+  },
+  "legendItems": [
+    {
+      "label": "Rule written, untested",
+      "color": "#e6e6e6"
+    },
+    {
+      "label": "Tested, missed",
+      "color": "#8c8c8c"
+    },
+    {
+      "label": "Tested, detected",
+      "color": "#262626"
+    }
+  ],
+  "hideDisabled": false,
+  "layout": {
+    "layout": "side",
+    "showName": true,
+    "showID": true
+  }
+}

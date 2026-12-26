@@ -1,0 +1,37 @@
+id: SOC-008
+name: Windows event log cleared
+description: >
+  The Security log was cleared (event 1102) or a command cleared a log
+  (wevtutil cl, Clear-EventLog). Attackers clear logs to hide what they did.
+severity: High
+status: experimental
+tactics: [DefenseEvasion]
+techniques: [T1070.001]
+data_sources: [Windows Security EID 1102, Sysmon EID 1 (process creation)]
+query_frequency: PT15M
+query_period: PT15M
+query: |
+  let byEvent = SecurityEvent
+  | where EventID == 1102
+  | project TimeGenerated, Computer, User = Account, CommandLine = "", Method = "Security log cleared (1102)";
+  let byCommand = SysmonEvent
+  | where EventID == 1
+  | where (Image endswith @"\wevtutil.exe" and CommandLine matches regex @"(?i)\s(cl|clear-log)\s")
+      or CommandLine has_any ("Clear-EventLog", "Remove-EventLog", "Limit-EventLog")
+  | project TimeGenerated, Computer, User, CommandLine, Method = "Clear command";
+  union byEvent, byCommand
+entity_mappings:
+  - entity: Host
+    fields: {HostName: Computer}
+  - entity: Account
+    fields: {FullName: User}
+custom_details:
+  Method: Method
+  CommandLine: CommandLine
+false_positives:
+  - Very rare outside of rebuilds; always worth a look
+test:
+  simulation: simulations/T1070.001.ps1
+  expected: One alert from the command branch; two if SOCLAB_CLEAR_SECURITY=1
+references:
+  - https://attack.mitre.org/techniques/T1070/001/
